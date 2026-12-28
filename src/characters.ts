@@ -16,6 +16,7 @@ import coatDenim from './assets/ao-khoac-jean.webp?inline';
 import hairCurtain from './assets/toc-hoc-sinh.webp?inline';
 import { loadTexture, parseGlb } from './load.ts';
 import { clamp } from './physics.ts';
+import { PROPS, type PropName } from './props.ts';
 import { createStroke, type View } from './stroke.ts';
 
 const STEP_TIME = { slow: 0.17, fast: 0.135 }; // giây cho một bước chân, khi nhích và khi chạy
@@ -224,35 +225,37 @@ function coarsen(fine: THREE.BufferGeometry, cell: number) {
 }
 
 /** Mesh tóc trong tanbinh.glb: rẽ ngôi dài, ngắn rẽ lệch, ngắn có mái, rối dài vừa, bồng rẽ ngôi; rồi hai mảng đắp thêm: gáy dài, mái thẳng. */
-const CUTS = ['hair', 'short', 'crop', 'messy', 'fluffy', 'nape', 'bangs'] as const;
+const CUTS = ['hair', 'short', 'crop', 'fade', 'messy', 'fluffy', 'nape', 'bangs'] as const;
 /** Quần áo: tên mesh và ảnh vải. Bộ mặc ngoài dài tay thì che băng cổ tay. */
 const OUTFITS = { shirt: 'cloth', rim: 'tee', plain: 'tee', suit: 'suit', beige: 'jacket', coal: 'jacket', denim: 'jacket' } as const;
-/** Kính: nửa bề ngang, nửa bề cao, bán kính gọng (mét), màu. round: tròng tròn. */
+/** Kính: nửa bề ngang, nửa bề cao, bán kính gọng (mét), màu, góc tròng kính. */
 const FRAMES = {
-  slim: { w: 0.027, h: 0.0165, wire: 0.0017, color: 0x1a1c22, round: false },
-  thick: { w: 0.0285, h: 0.0195, wire: 0.0028, color: 0x0c0d10, round: false },
-  round: { w: 0.0265, h: 0.0245, wire: 0.0017, color: 0xa88d4e, round: true },
-};
-/** Vẻ ngoài thay được giữa các trận. shirt: màu nhân lên ảnh vải. hair: màu nhân lên ảnh tóc đen, trắng là giữ nguyên. cuts: kiểu tóc và mảng đắp thêm. plump: 0-1, thân hình đầy đặn tới đâu, số âm là gầy đi. chin: 0-1, cằm nhọn tới đâu. */
-export type Look = { outfit: keyof typeof OUTFITS; shirt: string; accent: number; tie?: boolean; cuts: (typeof CUTS)[number][]; hair?: THREE.ColorRepresentation; pale?: boolean; shoes?: string; glasses?: keyof typeof FRAMES; plump?: number; chin?: number };
+  slim: { w: 0.027, h: 0.0165, wire: 0.0017, color: 0x1a1c22, corners: 'soft' },
+  oval: { w: 0.0285, h: 0.0215, wire: 0.0019, color: 0x23262e, corners: 'soft' },
+  square: { w: 0.0305, h: 0.0175, wire: 0.0024, color: 0x0c0d10, corners: 'sharp' },
+  thick: { w: 0.0285, h: 0.0195, wire: 0.0028, color: 0x0c0d10, corners: 'soft' },
+  round: { w: 0.0265, h: 0.0245, wire: 0.0017, color: 0xa88d4e, corners: 'round' },
+} as const;
+/** Vẻ ngoài thay được giữa các trận. shirt: màu nhân lên ảnh vải. hair: màu nhân lên ảnh tóc đen, trắng là giữ nguyên. cuts: kiểu tóc và mảng đắp thêm. plump: 0-1, thân hình đầy đặn tới đâu, số âm là gầy đi. chin: 0-1, cằm nhọn tới đâu. jaw: 0-1, hàm vuông và miệng cười mỉm tới đâu. sly: 0-1, mắt xếch, lông mày cau tới đâu, số âm là mắt tròn, mày giãn. tall: cao gấp mấy lần người thường, chỉ để nhìn. tone: màu nhân lên da. props: món đồ nhận dạng, xem props.ts. */
+export type Look = { outfit: keyof typeof OUTFITS; shirt: string; accent: number; tie?: boolean; cuts: (typeof CUTS)[number][]; hair?: THREE.ColorRepresentation; pale?: boolean; shoes?: string; glasses?: keyof typeof FRAMES; plump?: number; chin?: number; jaw?: number; sly?: number; tall?: number; tone?: string; props?: PropName[] };
 
 /** Vẻ ngoài của từng nhân vật, cùng thứ tự với CAST trong constants.ts. */
 export const LOOKS: Look[] = [
-  { outfit: 'rim', shirt: '#dedcda', accent: 0x2fbf71, cuts: ['short'], hair: new THREE.Color(2.4, 1.75, 1.35) },
-  { outfit: 'shirt', shirt: '#d6d6e0', accent: 0x3a6bff, tie: true, cuts: ['crop'], hair: new THREE.Color(1.25, 1.3, 1.5), pale: true, glasses: 'slim', plump: 1 },
-  { outfit: 'plain', shirt: '#dfe0e2', accent: 0xe5262f, cuts: ['crop'], shoes: '#3a3a40', plump: -0.4 },
-  { outfit: 'shirt', shirt: '#b9aee6', accent: 0x9b5cff, cuts: ['short'], pale: true, glasses: 'slim', chin: 1 },
-  { outfit: 'shirt', shirt: '#d3d0de', accent: 0xffc928, tie: true, cuts: ['hair'], pale: true },
-  { outfit: 'suit', shirt: '#ffffff', accent: 0xff5a36, cuts: ['messy'], pale: true, shoes: '#26262b', plump: -0.3 },
-  { outfit: 'beige', shirt: '#ffffff', accent: 0x35c46a, cuts: ['fluffy', 'nape'], hair: new THREE.Color(1.2, 1.15, 1.2), pale: true, plump: -0.4 },
-  { outfit: 'coal', shirt: '#ffffff', accent: 0xe08a2c, cuts: ['crop', 'bangs'], hair: new THREE.Color(1.5, 1.2, 1.1), shoes: '#55555c', glasses: 'round' },
-  { outfit: 'shirt', shirt: '#dcdeea', accent: 0x5865f2, tie: true, cuts: ['fluffy'], pale: true, shoes: '#26262b', glasses: 'thick', plump: 0.65 },
-  { outfit: 'denim', shirt: '#ffffff', accent: 0xff5c8a, cuts: ['crop'], pale: true, shoes: '#26262b', glasses: 'slim', plump: 0.8 },
+  { outfit: 'rim', shirt: '#dedcda', accent: 0x2fbf71, cuts: ['short'], hair: new THREE.Color(2.4, 1.75, 1.35), tone: '#f3d3ba', sly: 0.45, jaw: 0.35, props: ['headband'] },
+  { outfit: 'shirt', shirt: '#e2e2ea', accent: 0x3a6bff, tie: true, cuts: ['crop'], hair: new THREE.Color(1.25, 1.3, 1.5), pale: true, glasses: 'oval', plump: 1.15, sly: -0.6, tall: 0.97, props: ['crown'] },
+  { outfit: 'plain', shirt: '#dfe0e2', accent: 0xe5262f, cuts: ['crop'], shoes: '#3a3a40', plump: -0.55, jaw: 0.6, sly: -1, tall: 0.95, props: ['halo'] },
+  { outfit: 'shirt', shirt: '#a996e8', accent: 0x9b5cff, cuts: ['short'], pale: true, glasses: 'slim', plump: -0.75, chin: 1.15, tall: 1.09 },
+  { outfit: 'shirt', shirt: '#dcd3e6', accent: 0xffc928, tie: true, cuts: ['hair'], hair: new THREE.Color(5.5, 2.8, 1.7), pale: true, chin: 0.3, sly: -0.35, tall: 1.02 },
+  { outfit: 'suit', shirt: '#ffffff', accent: 0xff5a36, cuts: ['messy'], pale: true, shoes: '#26262b', tone: '#ffdccf', plump: -0.3, sly: 0.7, props: ['anger'] },
+  { outfit: 'beige', shirt: '#ffffff', accent: 0x35c46a, cuts: ['fluffy', 'nape'], hair: new THREE.Color(1.2, 1.15, 1.2), pale: true, plump: -0.4, chin: 0.5, props: ['shades', 'chain', 'cash'] },
+  { outfit: 'coal', shirt: '#ffffff', accent: 0xe08a2c, cuts: ['crop', 'bangs'], hair: new THREE.Color(1.9, 1.35, 1.1), shoes: '#55555c', glasses: 'round', sly: 0.9, jaw: 0.5, tall: 0.97, props: ['gourd'] },
+  { outfit: 'shirt', shirt: '#b4c8ee', accent: 0x5865f2, tie: true, cuts: ['fluffy'], pale: true, shoes: '#26262b', glasses: 'thick', plump: 0.6, props: ['headset'] },
+  { outfit: 'denim', shirt: '#ffffff', accent: 0xff5c8a, cuts: ['fade'], shoes: '#26262b', glasses: 'square', plump: 0.5, jaw: 1, tall: 1.03 },
 ];
 
-/** Đẩy đỉnh theo các độ lệch có sẵn trong tệp: người đầy đặn, cằm nhọn. Sửa thẳng vào dữ liệu đỉnh nên lưới thưa và bóng đổ cũng theo. */
+/** Đẩy đỉnh theo các độ lệch có sẵn trong tệp: người đầy đặn, cằm nhọn, hàm vuông, mắt xếch. Sửa thẳng vào dữ liệu đỉnh nên lưới thưa và bóng đổ cũng theo. */
 function createFlesh(geometry: THREE.BufferGeometry) {
-  const parts = [['position', '_fat', '_chin'], ['normal', '_fatn', '_chinn']].map(([name, ...by]) => {
+  const parts = [['position', '_fat', '_chin', '_jaw', '_sly'], ['normal', '_fatn', '_chinn', '_jawn', '_slyn']].map(([name, ...by]) => {
     const now = geometry.getAttribute(name);
     const more = by.map((key) => geometry.getAttribute(key));
     for (const key of by) geometry.deleteAttribute(key); // không cần gửi lên card đồ họa
@@ -271,12 +274,15 @@ function createFlesh(geometry: THREE.BufferGeometry) {
 }
 
 /** Kính, gắn vào xương đầu. */
-function createGlasses({ w, h, wire: thick, color, round }: (typeof FRAMES)[keyof typeof FRAMES]) {
+function createGlasses({ w, h, wire: thick, color, corners }: (typeof FRAMES)[keyof typeof FRAMES]) {
   const glasses = new THREE.Group();
-  const wire = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: round ? 0.5 : 0 });
-  // Gọng chữ nhật bo góc, hoặc tròn.
-  const corners = round ? Array.from({ length: 12 }, (_, i) => [Math.cos((i / 6) * Math.PI), Math.sin((i / 6) * Math.PI)]) : [[-1, 0.5], [-0.8, 1], [0.8, 1], [1, 0.5], [0.9, -0.6], [0.6, -1], [-0.6, -1], [-0.9, -0.6]];
-  const frame = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(corners.map(([x, y]) => new THREE.Vector3(x * w, y * h, 0)), true), 40, thick, 6, true);
+  const wire = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: corners === 'round' ? 0.5 : 0 });
+  const outline = {
+    round: Array.from({ length: 12 }, (_, i) => [Math.cos((i / 6) * Math.PI), Math.sin((i / 6) * Math.PI)]),
+    soft: [[-1, 0.5], [-0.8, 1], [0.8, 1], [1, 0.5], [0.9, -0.6], [0.6, -1], [-0.6, -1], [-0.9, -0.6]],
+    sharp: [[-1, 0.84], [-0.92, 1], [0.92, 1], [1, 0.84], [0.95, -0.82], [0.84, -1], [-0.84, -1], [-0.95, -0.82]],
+  }[corners];
+  const frame = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline.map(([x, y]) => new THREE.Vector3(x * w, y * h, 0)), true), 40, thick, 6, true);
   for (const x of [-0.034, 0.034]) {
     const rim = new THREE.Mesh(frame, wire);
     rim.position.set(x, 0.043, 0.105);
@@ -385,7 +391,7 @@ function createPuzzle(neck: THREE.Vector3) {
 /** Người hoàn chỉnh, dùng cho cả hai bên. */
 export async function createPerson(look: Look) {
   const { accent } = look;
-  const height = 1.74;
+  let height = 1.74;
   const paddle = createPaddle(accent);
   const root = new THREE.Group();
   const body = (await parseGlb(rivalFile)).scene;
@@ -425,7 +431,8 @@ export async function createPerson(look: Look) {
     o.castShadow = o.name !== 'brows' && o.name !== 'eyes';
     o.frustumCulled = false;
   });
-  const scale = height / new THREE.Box3().setFromObject(body.getObjectByName('hair')!).max.y;
+  const usual = height / new THREE.Box3().setFromObject(body.getObjectByName('hair')!).max.y;
+  let scale = usual;
   body.scale.setScalar(scale);
 
   // Nấc thấp: lưới thưa cho nhẹ, và bóng ép phẳng thay cho bản đồ bóng.
@@ -468,7 +475,7 @@ export async function createPerson(look: Look) {
     return {
       limb: l,
       out: i ? 1 : -1,
-      ankle: (hipHeight + l.a.position.y + l.restB.y + l.restEnd.y) * scale,
+      ankle: hipHeight + l.a.position.y + l.restB.y + l.restEnd.y, // nhân thêm scale
       at: new THREE.Vector3(),
       from: new THREE.Vector3(),
       to: new THREE.Vector3(),
@@ -557,7 +564,13 @@ export async function createPerson(look: Look) {
   const puzzle = createPuzzle(neck.position);
   chest.add(puzzle.group);
   let awake = 0; // 0-1, đã đeo báu vật tới đâu
-  let build = '0,0';
+  let build = '0,0,0,0';
+  const props = Object.entries(PROPS).map(([name, { bone, make }]) => {
+    const prop = Object.assign(make(), { name });
+    rig.bone(bone).add(prop);
+    if (bone === 'chest') prop.position.copy(neck.position);
+    return prop;
+  });
   const paint = (m: THREE.MeshStandardMaterial, map: THREE.Texture) => {
     for (const one of [m, m.userData.twin as THREE.MeshLambertMaterial | undefined]) {
       if (!one) continue;
@@ -575,9 +588,14 @@ export async function createPerson(look: Look) {
     paddle.rim.color.set((wornAccent = l.accent));
     awake = 0;
     for (const g of glasses) g.visible = g.name === l.glasses;
-    const amount = [l.plump ?? 0, l.chin ?? 0];
+    const amount = [l.plump ?? 0, l.chin ?? 0, l.jaw ?? 0, l.sly ?? 0];
     if (build !== amount.join()) for (const f of flesh) f(...amount);
     build = amount.join();
+    height = 1.74 * (l.tall ?? 1);
+    scale = usual * (l.tall ?? 1);
+    body.scale.setScalar(scale);
+    for (const p of props) p.visible = !!l.props?.includes(p.name as PropName);
+    bodySkin.color.set(l.tone ?? '#ffffff');
     materials.shoes.color.set(l.shoes ?? '#ffffff');
     wear('tie', !!l.tie);
     wear('hood', l.outfit === 'denim');
@@ -682,7 +700,7 @@ export async function createPerson(look: Look) {
       for (const l of legs) {
         const lift = l.t < 1 ? Math.sin(l.t * Math.PI) : 0;
         foot.copy(l.at);
-        foot.y = l.ankle + lift * (0.07 + running * 0.13) + hop;
+        foot.y = l.ankle * scale + lift * (0.07 + running * 0.13) + hop;
         pole.set(l.out * 0.35 + Math.sin(yaw * 0.55), 0.1, Math.cos(yaw * 0.55));
         rig.reach(l.limb, foot, pole, 1.15);
         turnTo(l.limb.end, lift * (0.45 + running * 0.5) + hop * 3, l.out * 0.25 + yaw * 0.55, 0);

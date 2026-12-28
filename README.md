@@ -186,6 +186,25 @@ Bóng luôn nhắm vào chỗ bạn ngắm, rồi cộng thêm sai số. Bạn c
 
 Mười nhân vật có chỉ số y như nhau. Mỗi người có một skill riêng, bấm `E` để dùng. Skill càng mạnh thì hồi càng lâu.
 
+![Mười nhân vật đứng cạnh nhau](anh/muoi-nguoi.jpg)
+
+Mỗi người có một dấu hiệu riêng, nhìn từ xa hay từ sau lưng cũng nhận ra:
+
+| Nhân vật | Nhận ra bằng |
+| --- | --- |
+| **Phú Bình Định** | Khăn võ đỏ buộc trán, đuôi khăn thả sau gáy |
+| **Lộc Vua Gacha** | Vương miện vàng, dáng béo tròn nhất |
+| **Six Cau** | Vòng hào quang trên đầu, dáng gầy, thấp nhất |
+| **ThinCao** | Cằm nhọn hoắt, cao và gầy nhất, sơ mi tím |
+| **dungGay** | Tóc nâu dài rẽ ngôi, mặt dây Trò chơi ngàn năm |
+| **Trùm blame** | Mặt cau đỏ gay, dấu gân giận bên đầu, vest đen |
+| **Tee** | Kính đen gác trên tóc, dây chuyền vàng, xấp tiền ở túi sau |
+| **Lí Thông** | Kính tròn gọng vàng, tóc mái bằng, bầu rượu bên hông |
+| **Chủ group Discord** | Tai nghe có micro, sơ mi xanh nhạt |
+| **Phát** | Tóc dựng cắt sát, hàm vuông cười mỉm, kính vuông, áo khoác jean |
+
+Chiều cao và dáng người chỉ để nhìn, tầm với và tốc độ của ai cũng như nhau.
+
 **Trang chọn nhân vật** có chân dung cả mười người. Rê chuột hoặc dùng phím mũi tên để xem chú thích, skill và dáng người, bấm hoặc `Enter` để chọn. Hàng ô phía trên là các chỗ trong trận: bạn, đồng đội, đối thủ. Bấm vào ô nào thì chọn lại người cho ô đó. Nhiều chỗ chọn cùng một người được, còn ô **?** thì chọn ngẫu nhiên.
 
 | Nhân vật | Chú thích trong game | Skill | Tác dụng | Hồi chiêu |
@@ -322,7 +341,7 @@ Mở địa chỉ hiện ra trong cửa sổ lệnh, thường là http://localh
 | `npm run build` | Kiểm tra kiểu rồi dựng bản chính thức vào `dist/` |
 | `npm run preview` | Xem thử bản vừa dựng |
 
-`npm run build` gộp cả hình, chữ, mã vào đúng một tệp `dist/index.html` nặng khoảng 9,8 MB. Gửi riêng tệp đó cho bạn bè, bấm đúp là chơi được. Đấu với máy thì không cần mạng.
+`npm run build` gộp cả hình, chữ, mã vào đúng một tệp `dist/index.html` nặng khoảng 10,6 MB. Gửi riêng tệp đó cho bạn bè, bấm đúp là chơi được. Đấu với máy thì không cần mạng.
 
 ## Đưa lên web
 
@@ -350,6 +369,7 @@ src/
   scene.ts        ánh sáng, máy quay, dấu trên sân, vẽ từng khung hình
   arena.ts        sân trường, dán ảnh đã dựng sẵn
   characters.ts   nhân vật, vợt, quần áo
+  props.ts        món đồ nhận dạng của từng người: khăn võ, vương miện, tai nghe...
   stroke.ts       tư thế và động tác vung vợt
   effects.ts      vệt bóng, tia lửa, vòng nảy
   magic.ts        cảnh của skill: hang, sương mù, hào quang, tiền, hồn gà
@@ -478,7 +498,7 @@ Script cần phông Inter ở `/usr/share/fonts/opentype/inter` (trên Ubuntu c�
 python cong-cu/dung-nguoi.py <thư mục data của repo makehuman> <thư mục data của gói makehuman-data> <thư mục ra>
 ```
 
-Bộ đồ, màu áo, kính, kiểu tóc và dáng người của từng nhân vật nằm ở `LOOKS` trong `src/characters.ts`, sửa ở đó không phải dựng lại mẫu 3D. Sửa xong thì chụp lại chân dung ở trang chọn nhân vật, cần [Playwright](https://playwright.dev):
+Bộ đồ, màu áo, kính, kiểu tóc, chiều cao, dáng người và món đồ nhận dạng của từng nhân vật nằm ở `LOOKS` trong `src/characters.ts` (món đồ dựng trong `src/props.ts`), sửa ở đó không phải dựng lại mẫu 3D. Sửa xong thì chụp lại chân dung ở trang chọn nhân vật, cần [Playwright](https://playwright.dev):
 
 ```bash
 npm run dev -- --port 5198       # để nguyên cửa sổ này
