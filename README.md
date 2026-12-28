@@ -17,7 +17,7 @@ Game pickleball 1v1 và 2v2, đấu với máy hoặc với bạn bè qua ID ph�
 - [Luật](#luật)
 - [Các cú đánh](#các-cú-đánh)
 - [Vì sao bóng bay lệch](#vì-sao-bóng-bay-lệch)
-- [Chín nhân vật và skill](#chín-nhân-vật-và-skill)
+- [Mười nhân vật và skill](#mười-nhân-vật-và-skill)
 - [Độ khó của máy](#độ-khó-của-máy)
 - [Mẹo để thắng](#mẹo-để-thắng)
 - [Cài đặt và xử lý trục trặc](#cài-đặt-và-xử-lý-trục-trặc)
@@ -54,7 +54,7 @@ Năm pha đầu có chữ hướng dẫn ngay trên màn hình.
 | **1v1** | Bạn đấu với một nhân vật do máy điều khiển | Hai người, mỗi người một máy tính |
 | **2v2** | Bạn và một đồng đội máy đấu với hai đối thủ máy | Từ 2 tới 4 người, chỗ còn trống do máy đánh |
 
-Chế độ nào cũng có trang chọn nhân vật, xem [chín nhân vật](#chín-nhân-vật-và-skill). Ai cũng chạy và đánh như nhau, chỉ khác nhau ở skill. Đấu với máy thì chọn thêm [độ khó](#độ-khó-của-máy). Không thích skill thì tắt được, lúc đó mọi nhân vật giống hệt nhau.
+Chế độ nào cũng có trang chọn nhân vật, xem [mười nhân vật](#mười-nhân-vật-và-skill). Ai cũng chạy và đánh như nhau, chỉ khác nhau ở skill. Đấu với máy thì chọn thêm [độ khó](#độ-khó-của-máy). Không thích skill thì tắt được, lúc đó mọi nhân vật giống hệt nhau.
 
 ![Đánh đôi](anh/danh-doi.jpg)
 
@@ -180,13 +180,13 @@ Bóng luôn nhắm vào chỗ bạn ngắm, rồi cộng thêm sai số. Bạn c
 | Bóng tới quá nhanh | Lùi ra sau, hoặc đừng trả bóng bổng cho đối thủ đập |
 | Giao quá mạnh | Giữ nút ngắn hơn khi giao |
 
-## Chín nhân vật và skill
+## Mười nhân vật và skill
 
 ![Trang chọn nhân vật](anh/chon-nhan-vat.jpg)
 
-Chín nhân vật có chỉ số y như nhau. Mỗi người có một skill riêng, bấm `E` để dùng. Skill càng mạnh thì hồi càng lâu.
+Mười nhân vật có chỉ số y như nhau. Mỗi người có một skill riêng, bấm `E` để dùng. Skill càng mạnh thì hồi càng lâu.
 
-**Trang chọn nhân vật** có chân dung cả chín người. Rê chuột hoặc dùng phím mũi tên để xem chú thích, skill và dáng người, bấm hoặc `Enter` để chọn. Hàng ô phía trên là các chỗ trong trận: bạn, đồng đội, đối thủ. Bấm vào ô nào thì chọn lại người cho ô đó. Nhiều chỗ chọn cùng một người được, còn ô **?** thì chọn ngẫu nhiên.
+**Trang chọn nhân vật** có chân dung cả mười người. Rê chuột hoặc dùng phím mũi tên để xem chú thích, skill và dáng người, bấm hoặc `Enter` để chọn. Hàng ô phía trên là các chỗ trong trận: bạn, đồng đội, đối thủ. Bấm vào ô nào thì chọn lại người cho ô đó. Nhiều chỗ chọn cùng một người được, còn ô **?** thì chọn ngẫu nhiên.
 
 | Nhân vật | Chú thích trong game | Skill | Tác dụng | Hồi chiêu |
 | --- | --- | --- | --- | --- |
@@ -199,6 +199,7 @@ Chín nhân vật có chỉ số y như nhau. Mỗi người có một skill ri�
 | **Tee** | Đại gia vung tiền như rác | Vung tiền như rác | Rải tiền kín sân bên kia 10 giây. Đối thủ trượt chân, độ bám còn 55%, sai số gấp 1,4 lần | 45 giây |
 | **Lí Thông** | Mưu hèn kế bẩn | Lừa vào hang | Dụ một đối thủ vào hang đấu tay đôi trong một pha. Trong hang họ chạy chậm còn 68% và sai số gấp 1,9 lần | 50 giây |
 | **Chủ group Discord** | Hay ăn hôi | Ăn hôi | Gọi cả group vào ăn hôi: đội mình thắng pha đó thì được 2 điểm. Thua thì mất lượt, bên kia vẫn được 1 điểm | 36 giây |
+| **Phát** | Phát gì cũng dính | Trái tim cơ bắp | Gồng tay ra hình trái tim, cả đội bên kia mê mẩn 8 giây: ngắm đâu bóng cũng bay về chỗ Phát. Cú giao vẫn vào ô như thường | 45 giây |
 
 | | |
 | --- | --- |
@@ -206,7 +207,8 @@ Chín nhân vật có chỉ số y như nhau. Mỗi người có một skill ri�
 | ![Nước thánh, thịt chó](anh/skill-nuoc-thanh.jpg) | ![Sương mù](anh/skill-suong-mu.jpg) |
 | ![Trò chơi ngàn năm](anh/skill-ngan-nam.jpg) | ![Chửi cho suy sụp](anh/skill-chui.jpg) |
 | ![Vung tiền như rác](anh/skill-tien.jpg) | ![Lừa vào hang](anh/skill-hang.jpg) |
-| ![Ăn hôi](anh/skill-an-hoi.jpg) | ![Đấu tay đôi trong hang](anh/trong-hang.jpg) |
+| ![Ăn hôi](anh/skill-an-hoi.jpg) | ![Trái tim cơ bắp](anh/skill-trai-tim.jpg) |
+| ![Đấu tay đôi trong hang](anh/trong-hang.jpg) | |
 
 ### Các con trong máy gacha
 
@@ -273,6 +275,7 @@ Tỉ lệ thắng từng pha ở 1v1 khi tắt skill, đo bằng người chơi 
 - **Để dành skill cho điểm quan trọng.** Khi ô skill của Lộc báo lần này chắc 5 sao thì giữ lại, chờ mất một điểm đáng giá rồi hãy quay.
 - **Phú thì đánh mạnh, Tee thì đổi góc.** Hùng kê quyền chỉ làm nhanh cú đánh mạnh. Còn đối thủ đang giẫm lên tiền thì rất khó quay đầu.
 - **Chủ group thì gọi ăn hôi lúc đối thủ vừa dùng hết skill.** Thua pha đó là phí một lượt.
+- **Phát thì gồng tay xong hãy đứng chỗ dễ đánh.** Bóng tự tìm tới, khỏi chạy, cứ giữ đủ lực mà đánh vào chỗ trống. Đang bị mê mẩn thì dấu ngắm chuyển màu hồng và nằm sẵn ở chỗ bóng sẽ rơi: đánh sâu cho chắc rồi lùi về thủ.
 - **Gặp sương mù thì lùi về giữa sân.** Bóng ló ra khỏi sương vẫn còn đủ thời gian để đỡ.
 - **Dừng hẳn trước vạch kitchen rồi mới vô-lê.** Nhân vật có đà, buông phím vẫn trượt thêm một đoạn.
 
@@ -319,7 +322,7 @@ Mở địa chỉ hiện ra trong cửa sổ lệnh, thường là http://localh
 | `npm run build` | Kiểm tra kiểu rồi dựng bản chính thức vào `dist/` |
 | `npm run preview` | Xem thử bản vừa dựng |
 
-`npm run build` gộp cả hình, chữ, mã vào đúng một tệp `dist/index.html` nặng khoảng 9,6 MB. Gửi riêng tệp đó cho bạn bè, bấm đúp là chơi được. Đấu với máy thì không cần mạng.
+`npm run build` gộp cả hình, chữ, mã vào đúng một tệp `dist/index.html` nặng khoảng 9,8 MB. Gửi riêng tệp đó cho bạn bè, bấm đúp là chơi được. Đấu với máy thì không cần mạng.
 
 ## Đưa lên web
 
@@ -442,7 +445,7 @@ Chơi online thì mọi người phải dùng cùng một bộ số. Đổi số
 
 ## Kiểm thử
 
-`npm test` chạy 48 bài kiểm tra trong khoảng 20 giây:
+`npm test` chạy 49 bài kiểm tra trong khoảng 20 giây:
 
 - **Vật lý:** độ nảy đúng chuẩn, bóng không xuyên lưới, cú đánh rơi gần điểm ngắm.
 - **Điều khiển:** nhấn nhanh, giữ, chuột phải ra đúng cú; một lần bấm chỉ tính một cú.

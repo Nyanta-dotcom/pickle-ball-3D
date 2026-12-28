@@ -37,6 +37,7 @@ export type World = {
   box: number; // ô nhận giao nằm bên x dương (1) hay âm (-1)
   live: boolean; // false: pha đã xong, vợt không chạm được bóng
   fog: [number, number]; // giây còn lại của sương mù che mắt từng đội
+  crush: [number, number]; // từng đội đang mê mẩn ai, chỉ tính khi còn fx.love
   duel: Duel | null; // pha này đánh trong hang
   seed: number;
 };
@@ -135,14 +136,31 @@ export function planShot(from: Vec, aim: Point, kind: Kind, power: number, pace 
   return shot;
 }
 
+/** Lực lớn nhất không quá `power` mà bóng vẫn qua được lưới. */
+export function clearPower(from: Vec, aim: Point, power: number) {
+  while (power > 0.1 && !planShot(from, aim, 'drive', power).clear) power -= 0.15;
+  return Math.max(0, power);
+}
+
+/** Đang mê mẩn thì ngắm đâu bóng cũng rơi ngay chỗ người mình mê: họ ở sát lưới thì rơi sau lưng một chút, ở cuối sân thì trước mặt. Cú giao vẫn phải vào ô. */
+export function lured(w: World, i: number, aim: Point): Point {
+  const crush = w.crush[teamOf(i)];
+  if (!w.players[i].fx.love || !w.hits || outside(w, crush)) return aim;
+  const { x, z } = w.players[crush].pos;
+  const s = sign(teamOf(crush));
+  return { x: clamp(x, 0.4 - COURT.halfW, COURT.halfW - 0.4), z: s * lerp(z * s, 4.2, 0.4) };
+}
+
 const ERROR = { dink: 'errorDink', drive: 'errorDrive', lob: 'errorLob' } as const;
 const wobble = (w: World) => random(w) + random(w) + random(w) - 1.5; // gần giống phân bố chuông, trong khoảng -1,5 tới 1,5
 
-export function strike(w: World, i: number, aim: Point, events: GameEvent[]) {
+export function strike(w: World, i: number, wish: Point, events: GameEvent[]) {
   const p = w.players[i];
   const side = teamOf(i);
-  const { kind, power, age } = p.shot!;
+  const { kind, age } = p.shot!;
   const { pos, vel } = w.ball;
+  const aim = lured(w, i, wish);
+  const power = aim === wish ? p.shot!.power : clearPower(pos, aim, p.shot!.power); // không tự ngắm được thì tay tự nương lực cho qua lưới
   const shot = planShot(pos, aim, kind, power, kind === 'drive' ? boost(p, 'pace') : 1);
   // Sớm: thả nút lâu rồi bóng mới tới. Muộn: bóng đã trôi ra sau lưng.
   const early = (age / ARMED) ** 2;

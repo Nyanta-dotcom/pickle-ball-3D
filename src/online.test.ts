@@ -11,13 +11,14 @@ test('nhìn từ chỗ khác: mình luôn là người 0 ở nửa sân gần, l
   startMatch(g, [7, 1, 2, 3]); // Lí Thông, Lộc, Six Cau, ThinCao
   g.cool = g.cool.map(() => 0);
   for (let n = 0; n < 6 / STEP; n++) tick(g, think(g, 0));
-  Object.assign(g.world, { fog: [0, 5] });
+  Object.assign(g.world, { fog: [0, 5], crush: [3, 2] });
   const s = shared(g);
   expect(s.world.duel).not.toBeNull(); // Lí Thông đã mở hang
   for (const seat of [1, 2, 3]) {
     const mine = seenFrom(s, seat);
     expect(mine.cast[0]).toBe(s.cast[seat]);
     expect(mine.world.fog[0]).toBe(s.world.fog[seat % 2]);
+    expect(mine.world.crush[0]).toBe(s.world.crush[seat % 2] ^ seat);
     expect(mine.world.duel!.pair[0]).toBe(s.world.duel!.pair[seat % 2] ^ seat);
     expect(mine.world.players[0].pos.z).toBeGreaterThan(0);
     expect(mine.world.players[2].pos.z).toBeGreaterThan(0);

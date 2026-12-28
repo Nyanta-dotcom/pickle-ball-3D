@@ -1,6 +1,6 @@
 import { CAST, STEP } from './constants.ts';
 import { clamp, lerp, type GameEvent, type Point, type Side, type Vec } from './physics.ts';
-import { makeIntent, type Duel, type Intent } from './player.ts';
+import { makeIntent, type Duel, type Intent, type World } from './player.ts';
 import { think, tick, type Game, type Round } from './rules.ts';
 
 /**
@@ -34,7 +34,7 @@ export function seenFrom<T extends Shared & { wishes: Intent[] }>(s: T, seat: nu
       ...w,
       ball: { pos: turn(w.ball.pos), vel: turn(w.ball.vel) },
       players: seats(w.players).map((p) => ({ ...p, pos: turn(p.pos), vel: turn(p.vel) })),
-      lastHit: w.lastHit ^ across, hitter: w.hitter ^ seat, taker: w.taker ^ seat, server: w.server ^ seat, box: w.box * flip, fog: sides(w.fog), duel: duel(w.duel),
+      lastHit: w.lastHit ^ across, hitter: w.hitter ^ seat, taker: w.taker ^ seat, server: w.server ^ seat, box: w.box * flip, fog: sides(w.fog), crush: sides(w.crush).map((i) => i ^ seat) as World['crush'], duel: duel(w.duel),
     },
     cast: seats(s.cast), stats: seats(s.stats), slide: seats(s.slide),
     cool: seats(s.cool), called: seats(s.called), armed: seats(s.armed), missed: seats(s.missed), now: round(s.now), was: round(s.was),

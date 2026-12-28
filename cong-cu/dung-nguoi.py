@@ -323,7 +323,7 @@ def write_glb(path, parts, joints, grips):
         extra = v[:, 8 + len(NAMES):]
         for key, morph in zip(('_FAT', '_CHIN'), np.split(extra, extra.shape[1] // 3, 1) if extra.size else ()):
             # Người đầy đặn, cằm nhọn: độ lệch vị trí và pháp tuyến, game nhân với một hệ số rồi cộng vào.
-            if name in ('shoes', 'hair', 'short', 'messy', 'fluffy', 'nape', 'bangs', 'suit', 'jacket') or np.abs(morph).max() < 2e-3:
+            if name in ('shoes', 'hair', 'short', 'messy', 'fluffy', 'nape', 'bangs', 'suit') or np.abs(morph).max() < 2e-3:
                 continue
             _, one, same = np.unique(np.round(v[:, :3], 5), axis=0, return_index=True, return_inverse=True)
             faces = same.ravel()[inv].reshape(-1, 3)
@@ -670,6 +670,48 @@ def necktie(cloth, joints):
     return dict(v=out, tri=np.array(tri))
 
 
+def hood(cloth, joints):
+    """Mũ áo hoodie lật ra sau cổ, viền chạy vòng xuống hai bên ngực, thêm hai sợi dây rút. Bám theo áo khoác bên dưới."""
+    v = cloth['v']
+    base = joints['neck'] + [0, -.012, .012]
+    turns, sides = np.linspace(-2.75, 2.75, 45), 14  # góc quanh cổ, 0 là sau gáy
+    pos, rows = [], []
+    for a in turns:
+        back = np.cos(a / 2) ** 2  # 1 ở sau gáy, 0 ở trước ngực
+        front = np.clip((abs(a) - 1.7) / 1.05, 0, 1)
+        out = np.array([np.sin(a), 0, -np.cos(a)])
+        middle = base + out * [.082 - .022 * front, 0, .078 + .022 * back] + [0, .012 + .02 * back - .085 * front ** 1.4, .03 * front]
+        wide, tall = .014 + .03 * back ** 1.5, .02 + .034 * back ** 1.5
+        ring = [middle + out * (np.cos(t) * wide + (np.sin(t) < 0) * -np.sin(t) * .022 * back) + [0, np.sin(t) * tall * (1.5 if np.sin(t) < 0 else 1) * (.6 + .4 * back), 0] for t in np.linspace(0, 2 * np.pi, sides, endpoint=False)]
+        rows.append(range(len(pos), len(pos) + sides))
+        pos += ring
+    tri = [q for r, s in zip(rows, rows[1:]) for k in range(sides) for q in ((r[k], s[k], r[(k + 1) % sides]), (r[(k + 1) % sides], s[k], s[(k + 1) % sides]))]
+    for r in (rows[0], rows[-1]):
+        pos.append(np.mean([pos[k] for k in r], 0))
+        tri += [(r[k], r[(k + 1) % sides], len(pos) - 1) for k in range(sides)]
+    # Dây rút: hai sợi mảnh buông trước ngực.
+    chest = v[(np.abs(v[:, 0]) < .08) & (v[:, 2] > joints['chest'][2])]
+    for x in (-.034, .034):
+        start = len(pos)
+        for t in np.linspace(0, 1, 7):
+            y = base[1] - .075 - t * .17
+            near = chest[np.argsort(np.hypot(chest[:, 0] - x, chest[:, 1] - y))[:8]]
+            c = np.array([x * (1 + .25 * t), y, near[:, 2].max() + .006])
+            pos += [c + [dx, 0, dz] for dx, dz in ((-.0032, 0), (0, .0045), (.0032, 0))]
+        tri += [(start + r * 3 + a, start + r * 3 + b, start + r * 3 + c) for r in range(6) for a, b, c in ((0, 3, 1), (1, 3, 4), (1, 4, 2), (2, 4, 5))]
+    pos, tri = np.array(pos), np.array(tri)
+    owner = [np.argsort(np.linalg.norm(v[:, :3] - p, axis=1))[:10] for p in pos]
+    out = v[[o[0] for o in owner]].copy()
+    out[:, FAT:] = [v[o][:, FAT:].mean(0) for o in owner]
+    out[:, :3], out[:, 3:6], out[:, 6:8] = pos, normals_of(pos, tri), 0
+    lace = len(turns) * sides + 2
+    out[lace:, 6] = 1  # dây trắng, mũ xám: xem ảnh hoodie trong characters.ts
+    if (out[:lace, 3:6] * (pos[:lace] - base)).sum() < 0:
+        out[:, 3:6] *= -1
+        tri = tri[:, ::-1]
+    return dict(v=out, tri=tri)
+
+
 def person(name, targets, suit, shoes, hair, brow, hem, sleeve=None, student=False):
     """student: thêm cà vạt, tóc rẽ ngôi, cùng các bộ quần áo và kiểu tóc khác để game thay cho nhau."""
     body = shape(targets)
@@ -709,7 +751,7 @@ def person(name, targets, suit, shoes, hair, brow, hem, sleeve=None, student=Fal
         tee, under = dress('male_casualsuit06', None)
         (vest, under2), (jacket, under3) = dress('male_elegantsuit01', None), dress('male_casualsuit05', None)
         hidden &= under & under2 & under3  # da dùng chung cho mọi bộ
-        extra = {'tie': necktie(cloth, joints), 'tee': tee, 'suit': vest, 'jacket': jacket, 'short': swept_hair(body, joints), 'crop': crop_hair(body, joints),
+        extra = {'tie': necktie(cloth, joints), 'hood': hood(jacket, joints), 'tee': tee, 'suit': vest, 'jacket': jacket, 'short': swept_hair(body, joints), 'crop': crop_hair(body, joints),
                  'messy': messy_hair(body, joints), 'fluffy': fluffy_hair(body, joints), 'nape': nape_hair(body, joints), 'bangs': bangs_hair(body, joints)}
     hidden[foot['hide']] = True
     seen, bare = ~hidden[base['fvert'].astype(int)].all(1), np.zeros(len(base['fvert']), bool)
@@ -807,8 +849,8 @@ def paint_suit(name, suit, cloth, joints, main, accent, shorts, plain=False, tri
     save(Image.fromarray(np.clip(colour, 0, 255).astype('u1')), name, 512, 86)
 
 
-def dye(name, suit, main, areas):
-    """Nhuộm lại ảnh vải gốc, giữ đường may và nếp gấp. areas: (trái, trên, phải, dưới, màu, giữ hoa văn), tọa độ 0-1 trên ảnh."""
+def dye(name, suit, main, areas, seams=.8, buttons=()):
+    """Nhuộm lại ảnh vải gốc, giữ đường may và nếp gấp. areas: (trái, trên, phải, dưới, màu, giữ hoa văn), buttons: tâm từng cúc; tọa độ 0-1 trên ảnh. seams: đường may đậm tới đâu."""
     size = 1024
     image = Image.open(DATA / f'clothes/{suit}/{suit}_diffuse.png').convert('L').resize((size, size), Image.LANCZOS)
     grey, cloth = np.asarray(image, float) + 1, np.asarray(image, float) > 24
@@ -819,7 +861,10 @@ def dye(name, suit, main, areas):
         box = np.s_[int(y0 * size):int(y1 * size), int(x0 * size):int(x1 * size)]
         colour[box] = c
         detail[box] = 1 + (detail[box] - 1) * keep
-    save(Image.fromarray(np.clip(colour * (1 + (detail - 1) * .8)[..., None], 0, 255).astype('u1')), name, 512, 86)
+    image = Image.fromarray(np.clip(colour * (1 + (detail - 1) * seams)[..., None], 0, 255).astype('u1'))
+    for x, y in buttons:
+        ImageDraw.Draw(image).ellipse([x * size - 5, y * size - 5, x * size + 5, y * size + 5], (58, 52, 50), (150, 138, 120), 2)
+    save(image, name, 512, 86)
 
 
 male, female = 'macrodetails/universal-male-young', 'macrodetails/universal-female-young'
@@ -846,10 +891,11 @@ cloth, joints, tee = person('tanbinh', STUDENT,
 paint_suit('tanbinh-ao', 'male_casualsuit01', cloth, joints, (236, 237, 246), (0, 0, 0), (30, 33, 48), plain=True)
 paint_suit('ao-phong', 'male_casualsuit06', tee, joints, (240, 239, 236), (196, 30, 62), (34, 42, 66), plain=True, trim=.02)
 paint_suit('ao-phong-tron', 'male_casualsuit06', tee, joints, (242, 242, 244), (0, 0, 0), (27, 27, 31), plain=True, trim=1e-6)
-# Áo khoác đen mở cúc: cổ, thân áo trong, quần. Cổ áo trong của Tee nhuộm đen thành cổ đứng của áo khoác.
+# Áo khoác mở cúc: cổ, thân áo trong, quần. Cổ áo trong của Tee nhuộm đen thành cổ đứng của áo khoác. Áo jean của Phát mặc ngoài hoodie xám.
 necks, fronts, legs = ((0, .1, .165, .175), (0, .178, .21, .23), (.6, .55, .81, .63)), ((.57, 0, .7, .31), (.83, .24, .97, .56)), (0, .55, .6, 1)
-for name, main, neck, front, leg in (('ao-khoac-be', (27, 27, 30), (24, 24, 27), (214, 178, 132), (34, 36, 44)), ('ao-khoac-than', (24, 25, 29), (52, 54, 62), (52, 54, 62), (30, 32, 40))):
-    dye(name, 'male_casualsuit05', main, [(*box, neck, 0) for box in necks] + [(*box, front, 0) for box in fronts] + [(*legs, leg, .7)])
+for name, main, neck, front, leg in (('ao-khoac-be', (27, 27, 30), (24, 24, 27), (214, 178, 132), (34, 36, 44)), ('ao-khoac-than', (24, 25, 29), (52, 54, 62), (52, 54, 62), (30, 32, 40)), ('ao-khoac-jean', (132, 159, 182), (140, 141, 146), (140, 141, 146), (26, 28, 36))):
+    dye(name, 'male_casualsuit05', main, [(*box, neck, 0) for box in necks] + [(*box, front, 0) for box in fronts] + [(*legs, leg, .7)],
+        *((1.7, [(.637, y) for y in (.75, .8, .85, .9, .95)]) if name == 'ao-khoac-jean' else ()))
 # Âu phục đen có sẵn sơ mi trắng: cà vạt sọc tô thành đen, thêm khăn trắng ở túi ngực trái.
 vest = Image.open(DATA / 'clothes/male_elegantsuit01/male_elegantsuit01_diffuse.png').convert('RGB').resize((1024, 1024), Image.LANCZOS)
 draw = ImageDraw.Draw(vest)

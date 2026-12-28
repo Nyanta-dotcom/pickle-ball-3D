@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { makeAi, stepAi } from './ai.ts';
 import { ARMED, BALL_R, C, CAST, CHARGE, COURT, EFFECTS, FOG, LEVELS, LOOT, ME, PITY, POINT, PULLS, SKILLS, STEP, type Level } from './constants.ts';
-import { netTop, solveShot, stepBall, teamOf, type Ball, type GameEvent, type Kind, type Point, type Vec } from './physics.ts';
-import { blind, makeIntent, planShot, runSpeed, stepPlayer, strike, type Intent } from './player.ts';
+import { inCourt, netTop, predictPath, solveShot, stepBall, teamOf, type Ball, type GameEvent, type Kind, type Point, type Side, type Vec } from './physics.ts';
+import { blind, lured, makeIntent, planShot, runSpeed, stepPlayer, strike, type Intent } from './player.ts';
 import { createGovernor, LEVELS as QUALITY } from './quality.ts';
 import { matchPoint, newGame, startMatch, think, tick, type Game } from './rules.ts';
 import { roll } from './skills.ts';
@@ -470,7 +470,7 @@ test('đánh đôi: cú giao chỉ người nhận giao được đỡ, các cú
 let receiver = 0;
 
 // --- Skill ---
-const [PHU, LOC, SIX, THIN, DUNG, BLAME, TEE, LI, BOSS] = CAST.keys();
+const [PHU, LOC, SIX, THIN, DUNG, BLAME, TEE, LI, BOSS, PHAT] = CAST.keys();
 /** Trận mà ai cũng đã hồi chiêu xong. */
 function ready(cast: number[], state: Game['state'] = 'serve') {
   const g = newGame(4);
@@ -575,6 +575,42 @@ test('chửi: cả đội bên kia lê từng bước, mất cú đang chuẩn b
   expect(g.world.players.map(runSpeed)).toEqual(before);
   stepPlayer(g.world, 1, hold, []);
   expect(g.world.players[1].held).toBeGreaterThan(0);
+});
+
+test('Trái tim cơ bắp: đối thủ ngắm đâu bóng cũng rơi ngay chỗ Phát, cú giao vẫn theo luật, hết giờ và hết pha thì thôi', () => {
+  const g = ready([DUNG, LOC, PHAT, SIX]);
+  const { world: w } = g;
+  expect(call(g, 2)).toBe(true);
+  expect(w.players.map((p) => !!p.fx.love)).toEqual([false, true, false, true]);
+  // Đội bên kia đánh đủ kiểu, Phát đứng đủ chỗ: bóng rơi trong sân, cách Phát không quá hai mét, dù ngắm góc xa nhất.
+  for (const [kind, power] of [['dink', 0], ['drive', 0.3], ['drive', 0.9], ['lob', 0]] as [Kind, number][])
+    for (const at of [{ x: -2, z: 2.4 }, { x: 0.4, z: 4.5 }, { x: 3.9, z: 7.4 }]) {
+      Object.assign(w.players[2].pos, at);
+      Object.assign(w.players[1], { error: 0, shot: { kind, power, age: 0 } });
+      Object.assign(w.ball.pos, { x: 0.5, y: 1, z: -5.5 });
+      Object.assign(w, { hits: 4, bounces: 0 });
+      strike(w, 1, { x: -2.6, z: 1.2 }, []);
+      const { pos } = predictPath(w.ball).find((s) => s.bounces === 1)!;
+      expect(inCourt(pos.x, pos.z)).toBe(true);
+      expect(Math.hypot(pos.x - at.x, pos.z - at.z)).toBeLessThan(2);
+    }
+  const aim = { x: 1, z: 5 };
+  w.hits = 0;
+  expect(lured(w, 1, aim)).toBe(aim); // cú giao
+  w.hits = 4;
+  expect(lured(w, 0, aim)).toBe(aim); // đội của Phát
+  w.duel = { pair: [0, 1], foe: 1 };
+  expect(lured(w, 1, aim)).toBe(aim); // Phát đứng ngoài hang
+  w.duel = null;
+  for (let n = 0; n < SKILLS.heart.last / STEP + 5; n++) {
+    g.state = 'rally';
+    tick(g, makeIntent(0), [1, 0, 1].map((side) => makeIntent(side as Side)));
+  }
+  expect(lured(w, 1, aim)).not.toBe(aim); // hết giờ giữa pha thì còn tới hết pha
+  g.score = [0, 0]; // ép bóng đang đánh ở trên làm tỉ số chạy lung tung
+  concede(g, 0);
+  settle(g);
+  expect(w.players.some((p) => p.fx.love)).toBe(false);
 });
 
 test('Hùng kê quyền: cú đánh mạnh bay nhanh hơn và vẫn qua lưới, dink thì như cũ', () => {
@@ -741,7 +777,7 @@ test('hang: bấm sớm thì chờ đầu pha, bắt đúng người đang ngắ
 });
 
 test('trận đôi có đủ skill vẫn kết thúc, ai cũng ra chiêu', () => {
-  for (const cast of [[PHU, LOC, SIX, THIN], [BLAME, TEE, LI, BOSS]] as const) {
+  for (const cast of [[PHU, LOC, SIX, THIN], [BLAME, TEE, LI, BOSS], [PHAT, LOC, DUNG, PHAT]] as const) {
     const casts = new Set<number>();
     pairs(3, [...cast], (g) => {
       if (g.act) casts.add(g.act.by);

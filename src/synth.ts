@@ -285,6 +285,23 @@ export function blessing(r: Random) {
   return finish(out, 0.5, 1.2);
 }
 
+/** Trái tim cơ bắp: tim đập thình thịch, đàn hạc vuốt lên, rồi cả đám "a" một tiếng mê mẩn. */
+export function swoon(r: Random) {
+  const out = buffer(2);
+  for (const [at, gain] of [[0.02, 1.6], [0.2, 1.1], [0.52, 1.6], [0.7, 1.1]]) {
+    const beat = buffer(0.3);
+    thump(beat, 120, 52, gain, 0.09);
+    lay(out, beat, at);
+  }
+  [523, 659, 784, 988, 1175, 1319, 1568, 1976].forEach((f, i) => {
+    const string = buffer(0.8);
+    ring(string, [[f, 1, 0.2], [f * 2, 0.4, 0.1], [f * 3, 0.15, 0.05]], 0.002, r);
+    lay(out, string, 0.42 + i * 0.05, 0.55);
+  });
+  for (const f of [392, 494, 587]) throat(out, [[0.9, f * 1.06], [1.12, f * 1.3], [1.8, f * 0.86]], [800, 1250, 2800], 0.015, 0.4, r);
+  return finish(out, 0.55, 1.2);
+}
+
 /** Ăn hôi: tin nhắn nhóm nhảy "tinh tinh" càng lúc càng dồn. */
 export function pings(r: Random) {
   const out = buffer(1.9);

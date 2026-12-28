@@ -1,6 +1,6 @@
 import { ARMED, CHARGE, COURT, HIT_Y, HOME, SERVE, STEP, TAP, type Level } from './constants.ts';
-import { clamp, lerp, predictPath, random, sign, teamOf, type Point, type Sample, type Side, type Vec } from './physics.ts';
-import { blind, landsIn, makeIntent, outside, paired, planShot, runSpeed, steer, type Intent, type Player, type World } from './player.ts';
+import { clamp, lerp, predictPath, random, sign, teamOf, type Point, type Sample, type Side } from './physics.ts';
+import { blind, clearPower, landsIn, lured, makeIntent, outside, paired, runSpeed, steer, type Intent, type Player, type World } from './player.ts';
 
 export type Ai = {
   intent: Intent;
@@ -90,6 +90,7 @@ function decide(ai: Ai, w: World, i: number, level: Level) {
   let x = spread(w, COURT.halfW - 0.6);
   if (random(w) < level.place + (smash ? 0.25 : 0) + itch * 0.03) x = openX(w, side);
   ai.intent.aim = { x, z: -s * (soft ? 1.35 : lob ? 5.6 : smash ? lerp(4.2, 5.8, random(w)) : high && near ? lerp(3.2, 5, random(w)) : lerp(4.6, 5.8, random(w))) };
+  ai.intent.aim = lured(w, i, ai.intent.aim);
   if (rush && !high && itch < 12) {
     power *= 0.4;
     ai.intent.aim.x *= 0.6;
@@ -105,12 +106,6 @@ function decide(ai: Ai, w: World, i: number, level: Level) {
     hold: soft ? STEP * 6 : lob ? 0 : TAP + power * (CHARGE - TAP),
     lob,
   };
-}
-
-/** Lực lớn nhất không quá `power` mà bóng vẫn qua được lưới. */
-function clearPower(from: Vec, aim: Point, power: number) {
-  while (power > 0.1 && !planShot(from, aim, 'drive', power).clear) power -= 0.15;
-  return Math.max(0, power);
 }
 
 /** Đánh đôi: đứng chờ cách lưới bao xa. Đội giao phải ở lại cuối sân tới khi đánh xong cú thứ ba; sau đó cả đội tìm cách lên lưới. */

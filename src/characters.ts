@@ -12,6 +12,7 @@ import rivalShirt from './assets/tanbinh-ao.webp?inline';
 import suitBlack from './assets/vest.webp?inline';
 import coatBeige from './assets/ao-khoac-be.webp?inline';
 import coatCoal from './assets/ao-khoac-than.webp?inline';
+import coatDenim from './assets/ao-khoac-jean.webp?inline';
 import hairCurtain from './assets/toc-hoc-sinh.webp?inline';
 import { loadTexture, parseGlb } from './load.ts';
 import { clamp } from './physics.ts';
@@ -197,6 +198,7 @@ const HANGING = new THREE.Quaternion().setFromRotationMatrix(
 const OFFER_FACING = leftHand([0.45, 0.05, -1], [0, -1, 0]).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI)); // ngửa lòng bàn tay nâng bóng
 const PHONE_FACING = leftHand([0.35, 0.9, -0.2], [-0.2, -0.3, -1]).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI)); // cầm điện thoại trước mặt
 const SIGN_FACING = leftHand([0.15, 1, -0.05], [-1, 0, -0.35]).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI)); // bàn tay dựng đứng trước ngực
+const FLEX_FACING = leftHand([-0.75, -0.62, 0.12], [0.3, 0.75, 0.1]); // gồng tay: ngón tay chỉ xuống bắp tay của mình
 const PHONE_AT = new THREE.Vector3(-0.01, 0.05, -0.022);
 const RELAXED_FACING = RELAXED.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI));
 
@@ -224,7 +226,7 @@ function coarsen(fine: THREE.BufferGeometry, cell: number) {
 /** Mesh tóc trong tanbinh.glb: rẽ ngôi dài, ngắn rẽ lệch, ngắn có mái, rối dài vừa, bồng rẽ ngôi; rồi hai mảng đắp thêm: gáy dài, mái thẳng. */
 const CUTS = ['hair', 'short', 'crop', 'messy', 'fluffy', 'nape', 'bangs'] as const;
 /** Quần áo: tên mesh và ảnh vải. Bộ mặc ngoài dài tay thì che băng cổ tay. */
-const OUTFITS = { shirt: 'cloth', rim: 'tee', plain: 'tee', suit: 'suit', beige: 'jacket', coal: 'jacket' } as const;
+const OUTFITS = { shirt: 'cloth', rim: 'tee', plain: 'tee', suit: 'suit', beige: 'jacket', coal: 'jacket', denim: 'jacket' } as const;
 /** Kính: nửa bề ngang, nửa bề cao, bán kính gọng (mét), màu. round: tròng tròn. */
 const FRAMES = {
   slim: { w: 0.027, h: 0.0165, wire: 0.0017, color: 0x1a1c22, round: false },
@@ -245,6 +247,7 @@ export const LOOKS: Look[] = [
   { outfit: 'beige', shirt: '#ffffff', accent: 0x35c46a, cuts: ['fluffy', 'nape'], hair: new THREE.Color(1.2, 1.15, 1.2), pale: true, plump: -0.4 },
   { outfit: 'coal', shirt: '#ffffff', accent: 0xe08a2c, cuts: ['crop', 'bangs'], hair: new THREE.Color(1.5, 1.2, 1.1), shoes: '#55555c', glasses: 'round' },
   { outfit: 'shirt', shirt: '#dcdeea', accent: 0x5865f2, tie: true, cuts: ['fluffy'], pale: true, shoes: '#26262b', glasses: 'thick', plump: 0.65 },
+  { outfit: 'denim', shirt: '#ffffff', accent: 0xff5c8a, cuts: ['crop'], pale: true, shoes: '#26262b', glasses: 'slim', plump: 0.8 },
 ];
 
 /** Đẩy đỉnh theo các độ lệch có sẵn trong tệp: người đầy đặn, cằm nhọn. Sửa thẳng vào dữ liệu đỉnh nên lưới thưa và bóng đổ cũng theo. */
@@ -285,6 +288,26 @@ function createGlasses({ w, h, wire: thick, color, round }: (typeof FRAMES)[keyo
   bridge.position.set(0, 0.047, 0.106);
   glasses.add(bridge);
   return glasses;
+}
+
+/** Hai mắt hình trái tim, gắn vào xương đầu, nằm ngoài tròng kính. */
+function createHeartEyes() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -1);
+  s.bezierCurveTo(-0.5, -0.55, -1.15, -0.1, -1.1, 0.42);
+  s.bezierCurveTo(-1.05, 1, -0.25, 1.1, 0, 0.5);
+  s.bezierCurveTo(0.25, 1.1, 1.05, 1, 1.1, 0.42);
+  s.bezierCurveTo(1.15, -0.1, 0.5, -0.55, 0, -1);
+  const shape = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelThickness: 0.2, bevelSize: 0.12, bevelSegments: 2, curveSegments: 8 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xff1f5c, roughness: 0.25, emissive: 0xff1f5c, emissiveIntensity: 0.55 });
+  const eyes = new THREE.Group();
+  for (const x of [-0.034, 0.034]) {
+    const heart = new THREE.Mesh(shape, red);
+    heart.position.set(x, 0.042, 0.108);
+    eyes.add(heart);
+  }
+  eyes.visible = false;
+  return eyes;
 }
 
 const PENDANT = { half: 0.084, tall: 0.152 }; // mét
@@ -366,8 +389,15 @@ export async function createPerson(look: Look) {
   const paddle = createPaddle(accent);
   const root = new THREE.Group();
   const body = (await parseGlb(rivalFile)).scene;
-  const [skin, pale, shoes, hair, brows, eye, shirt, rim, plain, suit, beige, coal] = await Promise.all([skinMale, skinPale, shoesWhite, hairCurtain, browMap, eyes, rivalShirt, teeRim, teePlain, suitBlack, coatBeige, coatCoal].map(loadTexture));
-  const fabrics = { shirt, rim, plain, suit, beige, coal };
+  const [skin, pale, shoes, hair, brows, eye, shirt, rim, plain, suit, beige, coal, denim] = await Promise.all([skinMale, skinPale, shoesWhite, hairCurtain, browMap, eyes, rivalShirt, teeRim, teePlain, suitBlack, coatBeige, coatCoal, coatDenim].map(loadTexture));
+  const fabrics = { shirt, rim, plain, suit, beige, coal, denim };
+  // Mũ áo hoodie: bên trái ảnh là vải xám, bên phải là dây rút trắng.
+  const hoodie = canvasTexture(8, 8, (c) => {
+    c.fillStyle = '#8f9096';
+    c.fillRect(0, 0, 8, 8);
+    c.fillStyle = '#f2f2ee';
+    c.fillRect(4, 0, 4, 8);
+  });
   // Áo hơi tự sáng để màu không bị chìm.
   const cloth = new THREE.MeshStandardMaterial({ map: shirt, roughness: 0.75, side: THREE.DoubleSide, emissiveMap: shirt, emissiveIntensity: 0.1 });
   const hairy = new THREE.MeshStandardMaterial({ map: hair, roughness: 0.7, alphaTest: 0.4, side: THREE.DoubleSide });
@@ -383,6 +413,7 @@ export async function createPerson(look: Look) {
     ...Object.fromEntries(CUTS.map((cut) => [cut, hairy])),
     brows: new THREE.MeshStandardMaterial({ map: brows, transparent: true, depthWrite: false }),
     tie: new THREE.MeshStandardMaterial({ color: 0x16171c, roughness: 0.55, side: THREE.DoubleSide }),
+    hood: new THREE.MeshStandardMaterial({ map: hoodie, roughness: 0.9, side: THREE.DoubleSide }),
     eyes: new THREE.MeshStandardMaterial({ map: eye, roughness: 0.15 }),
     band: new THREE.MeshStandardMaterial({ color: new THREE.Color(accent).multiplyScalar(0.5), roughness: 0.85 }),
   };
@@ -461,7 +492,23 @@ export async function createPerson(look: Look) {
   let crouch = 0.1;
   let offer = 0;
   const palm = new THREE.Vector3();
-  let posed = 0; // 0-1, tay trái đã đưa lên cầm điện thoại hay bắt ấn
+  // Bắp tay phồng lên khi gồng, mỗi bên một khối tròn may cùng loại vải với áo.
+  const muscles = (['L', 'R'] as const).map((s, i) => {
+    const upper = rig.bone(`upperarm${s}`);
+    const along = rig.bone(`lowerarm${s}`).position;
+    const inner = new THREE.Vector3(i ? 0.3 : -0.3, 0.4, 1);
+    inner.addScaledVector(along, -inner.dot(along) / along.lengthSq()).normalize();
+    const ball = new THREE.SphereGeometry(1, 20, 14);
+    ball.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ball.getAttribute('uv').count * 2).fill(0.45), 2)); // một chỗ vải trơn trên ảnh áo khoác
+    const mesh = new THREE.Mesh(ball, cloth);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), along.clone().normalize());
+    mesh.position.copy(along).multiplyScalar(0.55).addScaledVector(inner, 0.035);
+    mesh.visible = false;
+    upper.add(mesh);
+    return mesh;
+  });
+  let posed = 0; // 0-1, tay đã đưa lên theo dáng ra chiêu tới đâu
+  let pose: View['pose'] = null; // dáng đang giữ, hoặc vừa thôi
   // Điện thoại quay gacha, màn hình quay về phía mặt.
   const phone = new THREE.Group();
   phone.add(
@@ -504,7 +551,8 @@ export async function createPerson(look: Look) {
 
   let wornAccent = accent;
   const glasses = Object.entries(FRAMES).map(([name, frame]) => Object.assign(createGlasses(frame), { name }));
-  head.add(...glasses);
+  const heartEyes = createHeartEyes();
+  head.add(...glasses, heartEyes);
   const wear = (name: string, on: boolean) => (body.getObjectByName(name)!.visible = on);
   const puzzle = createPuzzle(neck.position);
   chest.add(puzzle.group);
@@ -532,6 +580,7 @@ export async function createPerson(look: Look) {
     build = amount.join();
     materials.shoes.color.set(l.shoes ?? '#ffffff');
     wear('tie', !!l.tie);
+    wear('hood', l.outfit === 'denim');
     for (const name of new Set(Object.values(OUTFITS))) wear(name, name === OUTFITS[l.outfit]);
     const short = ['cloth', 'tee'].includes(OUTFITS[l.outfit]); // áo ngắn tay
     wear('arms', short);
@@ -551,6 +600,10 @@ export async function createPerson(look: Look) {
       if (k === awake) return;
       awake = k;
       paddle.rim.color.set(k ? 0xffd23f : wornAccent).multiplyScalar(k ? 1.5 : 1);
+    },
+    /** Đang mê mẩn: mắt thành hai trái tim. */
+    setSmitten(on: boolean) {
+      heartEyes.visible = on;
     },
     get steps() {
       return steps;
@@ -654,7 +707,19 @@ export async function createPerson(look: Look) {
         paddle.group.position.lerp(at, held);
         paddle.group.quaternion.slerp(free, held);
       }
-      pole.set(-0.7 + side * 0.25, -0.9, -0.4);
+      posed += ((v.pose ? 1 : 0) - posed) * (1 - Math.exp(-dt * 11));
+      if (v.pose) pose = v.pose;
+      const flex = pose === 'flex' ? posed : 0;
+      const squeeze = Math.sin(time * 9) * 0.012; // gồng lên từng nhịp
+      if (flex) {
+        paddle.group.position.lerp(at.set(pos.x - 0.45 + squeeze, height * 1.06, pos.z + 0.1), flex);
+        paddle.group.quaternion.slerp(free.setFromEuler(euler.set(0.1, Math.PI, 0.12)), flex);
+      }
+      for (const m of muscles) {
+        m.visible = flex > 0.01;
+        m.scale.set(0.095, 0.062, 0.062).multiplyScalar(flex + squeeze * 8);
+      }
+      pole.set(-0.7 + side * 0.25, -0.9 + flex * 0.5, -0.4 + flex * 0.4);
       rig.hold('right', paddle.group, paddle.offset, pole, 1.4);
 
       // Tay trái giữ thăng bằng, giơ lên khi ăn mừng.
@@ -675,17 +740,18 @@ export async function createPerson(look: Look) {
         const [upX, upZ] = happy ? [[0.1, -0.2], [0.5, 0], [2.7, 0], [2.9, 0]][mood] : [[2.4, 0], [0.4, 0.9], [2.8, 0]][mood];
         left.quaternion.slerp(free.setFromEuler(euler.set(upX, 0, upZ)), held);
       }
-      posed += ((v.pose ? 1 : 0) - posed) * (1 - Math.exp(-dt * 11));
       phone.visible = v.pose === 'phone' && posed > 0.5;
       if (posed > 0.01) {
-        const tap = v.pose === 'phone' ? Math.sin(time * 14) * 0.006 : 0;
-        goal.set(pos.x + (v.pose === 'phone' ? 0.1 : 0.02), height * (v.pose === 'phone' ? 0.76 : 0.79) + tap, pos.z + 0.34);
+        if (pose === 'phone') goal.set(pos.x + 0.1, height * 0.76 + Math.sin(time * 14) * 0.006, pos.z + 0.34);
+        else if (pose === 'sign') goal.set(pos.x + 0.02, height * 0.79, pos.z + 0.34);
+        else goal.set(pos.x + 0.4 - squeeze, height * 0.985, pos.z + 0.08);
         left.position.lerp(goal, posed);
-        left.quaternion.slerp(v.pose === 'phone' ? PHONE_FACING : SIGN_FACING, posed);
+        left.quaternion.slerp(pose === 'phone' ? PHONE_FACING : pose === 'sign' ? SIGN_FACING : FLEX_FACING, posed);
         phone.position.copy(left.position).add(PHONE_AT);
         phone.quaternion.setFromEuler(euler.set(0.35, 0, 0));
       }
-      pole.set(0.8, -0.7, -0.35);
+      pole.set(0.8, -0.7 + flex * 0.3, -0.35 + flex * 0.35);
+      if (heartEyes.visible) for (const eye of heartEyes.children) eye.scale.setScalar(0.021 + Math.max(0, Math.sin(time * 8)) * 0.006);
       rig.hold('left', left, 0, pole, 1.25);
       if (back) root.rotation.y = Math.PI;
     },

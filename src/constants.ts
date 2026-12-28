@@ -81,7 +81,7 @@ export const LEVELS: Level[] = [
  * speed, error, grip, pace: nhân với sức chạy, sai số, độ bám chân, giây bay của cú đánh mạnh.
  */
 export type Effect = { to: 'self' | 'team' | 'foes'; speed?: number; error?: number; grip?: number; pace?: number };
-export type Mark = 'chick' | 'cat' | 'snail' | 'fox' | 'owl' | 'puzzle' | 'rooster' | 'holy' | 'meat' | 'cash' | 'blame' | 'cave' | 'loot';
+export type Mark = 'chick' | 'cat' | 'snail' | 'fox' | 'owl' | 'puzzle' | 'rooster' | 'holy' | 'meat' | 'cash' | 'blame' | 'cave' | 'loot' | 'love';
 export const EFFECTS: Record<Mark, Effect> = {
   chick: { to: 'self', speed: 1.15 },
   cat: { to: 'self', error: 0.55 },
@@ -95,6 +95,7 @@ export const EFFECTS: Record<Mark, Effect> = {
   cash: { to: 'foes', grip: 0.55, error: 1.4 },
   blame: { to: 'foes', speed: 0.45 }, // và không vung vợt được, xem stepPlayer
   cave: { to: 'foes', speed: 0.68, error: 1.9 }, // chỉ người bị bắt vào hang
+  love: { to: 'foes' }, // ngắm đâu bóng cũng bay về phía người gồng tay, xem lured trong player.ts
   loot: { to: 'self' }, // đội mình thắng pha này thì được LOOT điểm
 };
 export const LOOT = 2;
@@ -112,7 +113,7 @@ export const PULLS: Pull[] = [
 export const PITY = 4; // lần quay thứ mấy thì chắc chắn 5 sao, nếu các lần trước đều trượt
 const odds = (star: number) => `${star} sao (${PULLS.reduce((sum, p) => sum + (p.star === star ? p.rate : 0), 0)}%)`;
 
-export type Skill = 'gacha' | 'cave' | 'puzzle' | 'fog' | 'rooster' | 'holy' | 'blame' | 'cash' | 'loot';
+export type Skill = 'gacha' | 'cave' | 'puzzle' | 'fog' | 'rooster' | 'holy' | 'blame' | 'cash' | 'loot' | 'heart';
 /**
  * cool: giây hồi chiêu, càng mạnh thì càng lâu, chỉnh theo kết quả cho máy đấu máy.
  * scene: giây của cảnh ra chiêu, lúc đó cả sân đứng yên. close: máy quay ở gần người ra chiêu tới giây này, phần còn lại để người chơi nhìn lại sân. last: tác dụng bao nhiêu giây, chỉ tính lúc bóng đang đánh; hết giờ giữa pha thì giữ tới hết pha, trừ sương mù và lời chửi. 0: đúng một pha. marks: để lại tác dụng nào.
@@ -127,6 +128,7 @@ export const SKILLS: Record<Skill, { name: string; about: string; when: string; 
   blame: { name: 'Chửi cho suy sụp', about: 'Chửi một tràng làm cả đội bên kia suy sụp: lê từng bước và không vung vợt nổi trong chốc lát.', when: 'Dùng khi bóng đang đánh', cool: 58, scene: 1.6, close: 1.1, last: 1, marks: ['blame'] },
   cash: { name: 'Vung tiền như rác', about: 'Rải tiền kín sân bên kia. Đối thủ giẫm lên tiền thì trượt chân, khó dừng, khó đổi hướng và đánh lệch.', when: '', cool: 45, scene: 1.8, close: 1.1, last: 10, marks: ['cash'] },
   loot: { name: 'Ăn hôi', about: `Gọi cả group vào ăn hôi: đội mình thắng pha này thì được ${LOOT} điểm. Thua thì coi như mất lượt.`, when: 'Dùng lúc chờ giao bóng', cool: 36, scene: 1.8, close: 1.2, last: 0, marks: ['loot'] },
+  heart: { name: 'Trái tim cơ bắp', about: 'Gồng tay ra hình trái tim làm cả đội bên kia mê mẩn: ngắm đâu bóng cũng bay về phía Phát, ít nhất tới hết pha. Cú giao thì vẫn vào ô như thường.', when: '', cool: 45, scene: 2, close: 1.4, last: 8, marks: ['love'] },
 };
 /** Tường sương ở lưới: dày tới đâu mỗi bên, cao bao nhiêu mét. */
 export const FOG = { deep: 1.5, high: 3.3 };
@@ -143,5 +145,6 @@ export const CAST: Person[] = [
   { who: 'Tee', short: 'Tee', style: 'đại gia vung tiền như rác', skill: 'cash' },
   { who: 'Lí Thông', short: 'Lí Thông', style: 'mưu hèn kế bẩn', skill: 'cave' },
   { who: 'Chủ group Discord', short: 'Chủ group', style: 'hay ăn hôi', skill: 'loot' },
+  { who: 'Phát', short: 'Phát', style: 'phát gì cũng dính', skill: 'heart' },
 ];
 export const ME = 4; // nhân vật mặc định của người chơi

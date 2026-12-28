@@ -49,7 +49,7 @@ export type Game = {
 export function newGame(seed: number): Game {
   const world: World = {
     ball: { pos: { x: 0, y: BALL_R, z: 0 }, vel: { x: 0, y: 0, z: 0 } },
-    players: [], lastHit: 1, hitter: 1, taker: 0, hitId: 0, hits: 0, bounces: 0, server: 1, box: -1, live: false, fog: [0, 0], duel: null, seed,
+    players: [], lastHit: 1, hitter: 1, taker: 0, hitId: 0, hits: 0, bounces: 0, server: 1, box: -1, live: false, fog: [0, 0], crush: [0, 0], duel: null, seed,
   };
   const g: Game = {
     state: 'menu', timer: 0, clock: 0, world, ais: [], cast: [], level: LEVELS[1], skills: true, cool: [], called: [], armed: [], missed: [], act: null, now: null, was: null,

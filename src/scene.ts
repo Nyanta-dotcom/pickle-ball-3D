@@ -9,7 +9,7 @@ import { BALL_R, C, CAST, CHARGE, COURT, HIT_Y, ME, SERVE, SKILLS, STEP, type Sk
 import { createEffects } from './effects.ts';
 import { createMagic, OPEN_AT } from './magic.ts';
 import { clamp, lerp, predictPath, sign, teamOf, type GameEvent, type Point, type Sample, type Side, type Vec } from './physics.ts';
-import { atHand, behindFog, blind, canHit, gapTo, inKitchen, landsIn, outside, type Intent, type Player } from './player.ts';
+import { atHand, behindFog, blind, canHit, gapTo, inKitchen, landsIn, lured, outside, type Intent, type Player } from './player.ts';
 import { createGovernor, LEVELS, START_LEVEL } from './quality.ts';
 import { serveAim, type Game } from './rules.ts';
 import { rewinds, sceneTime, skillOf } from './skills.ts';
@@ -27,6 +27,7 @@ const STANCE: Record<Skill, { pose?: View['pose']; from?: number; mood?: number 
   rooster: { from: 0, mood: 0 },
   cash: { from: 0.4, mood: 0 },
   blame: { from: 0, mood: 1 },
+  heart: { pose: 'flex' },
 };
 const OUT = 0xff4030; // màu dấu rơi khi bóng sẽ ra ngoài
 const MATE = 0x9fd0ff; // màu dấu rơi khi bóng của đồng đội
@@ -253,11 +254,13 @@ export async function createScene(canvas: HTMLCanvasElement) {
       Object.assign(v, STAGE[stage.length][i], still, { over: entering, happy: true, calm: !entering, mood: stage[i] });
       Object.assign(v.ball, { x: eye.x, y: eye.y, z: eye.z });
       people[i].setAwake(+(CAST[stage[i]].skill === 'puzzle'));
+      people[i].setSmitten(false);
       people[i].update(v, dt, false);
       return;
     }
     const p = w.players[i];
     const side = teamOf(i);
+    people[i].setSmitten(!!p.fx.love);
     const skill = g.act?.by === i ? skillOf(g, i) : null;
     people[i].setAwake(skill === 'puzzle' ? clamp((g.timer - 0.3) / 0.8, 0, 1) : +!!p.fx.puzzle);
     if (skill && g.timer < SKILLS[skill].close) {
@@ -374,12 +377,12 @@ export async function createScene(canvas: HTMLCanvasElement) {
         landing.position.set(land.x, 0.02, land.z);
         landing.material.color.set(!landsIn(w, land.x, land.z) ? OUT : w.taker === 0 ? 0xffdf3f : MATE);
       }
-      const target = g.state === 'serve' && w.server === 0 ? serveAim(w, intent.aim) : intent.aim;
+      const target = g.state === 'serve' && w.server === 0 ? serveAim(w, intent.aim) : lured(w, 0, intent.aim);
       const watching = outside(w, 0); // mình đang bị để lại ngoài hang
       aim.visible = (g.state === 'serve' || g.state === 'rally' || g.state === 'point') && !watching;
       aim.position.set(target.x, 0.022, target.z);
       aim.scale.setScalar(clamp((eye.z - target.z) / 10, 1, 1.7)); // ở xa thì to hơn cho dễ thấy
-      aim.material.color.set(target.z > -COURT.kitchen ? 0x8dff9a : 0xff9a2e); // xanh lá: đang ngắm vào kitchen
+      aim.material.color.set(target !== intent.aim && w.hits ? 0xff4f8f : target.z > -COURT.kitchen ? 0x8dff9a : 0xff9a2e); // hồng: đang mê mẩn nên không tự ngắm được; xanh lá: đang ngắm vào kitchen
       const now = canHit(w, 0);
       reach.visible = inCourt && !watching;
       reach.position.set(me.pos.x, 0.018, me.pos.z);

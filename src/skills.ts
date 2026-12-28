@@ -77,11 +77,12 @@ export function wearOff({ fx }: Player) {
 
 /** Những skill chỉ tác động lên người và sân. Hang và Rimuru phải dựng lại pha bóng nên nằm ở rules.ts. */
 export function affect(g: Game, by: number, pull: number) {
-  const { players, fog } = g.world;
+  const { players, fog, crush } = g.world;
   const skill = skillOf(g, by);
   const foes: Side = teamOf(by) === 0 ? 1 : 0;
   const { last, marks } = SKILLS[skill];
   if (skill === 'fog') fog[foes] = last;
+  if (skill === 'heart') crush[foes] = by;
   for (const mark of skill === 'gacha' ? [PULLS[pull].mark!] : marks) {
     const { to } = EFFECTS[mark];
     players.forEach((p, i) => (to === 'self' ? i === by : (teamOf(i) === foes) === (to === 'foes')) && (p.fx[mark] = Math.max(STEP, last)));

@@ -41,7 +41,8 @@
       [data-skill="cash"] { --hue: #9dffa8; --back: #0c4a26; }
       [data-skill="cave"] { --hue: #ffb25c; --back: #2b1409; }
       [data-skill="loot"] { --hue: #bcc3ff; --back: #2b2f86; }
-      .face { --n: 0; display: block; flex: none; background: url(/src/assets/chan-dung.webp) calc(var(--n) * 12.5%) 0 / 900% 100% no-repeat, linear-gradient(160deg, var(--hue), var(--back) 85%); font: italic 900 1em/1 Kanit; text-align: center; color: #fff; }
+      [data-skill="heart"] { --hue: #ffa3c4; --back: #8f1043; }
+      .face { --n: 0; display: block; flex: none; background: url(/src/assets/chan-dung.webp) calc(var(--n) * 100% / 9) 0 / 1000% 100% no-repeat, linear-gradient(160deg, var(--hue), var(--back) 85%); font: italic 900 1em/1 Kanit; text-align: center; color: #fff; }
       .face:not([data-skill]) { background: #35506b; }
 
       /* Trang chọn nhân vật: hàng trên là các chỗ trong trận, dưới là bảng chân dung nghiêng như bảng chọn đấu sĩ. */
@@ -54,8 +55,9 @@
       #roster #slots button:focus { outline: 0; box-shadow: inset 0 calc(-0.45 * var(--u)) 0 #fff; }
       #slots .face { grid-row: span 2; width: calc(3.4 * var(--u)); height: calc(4.2 * var(--u)); font-size: calc(3 * var(--u)); line-height: calc(4.2 * var(--u)); }
       #slots small { align-self: start; font-size: 0.88em; font-weight: 400; }
-      #faces { display: grid; grid-template-columns: repeat(5, calc(8.9 * var(--u))); gap: calc(0.55 * var(--u)) calc(0.1 * var(--u)); }
-      #roster #faces button { position: relative; width: calc(9.7 * var(--u)); height: calc(9.6 * var(--u)); padding: 0; overflow: hidden; background: var(--ink); clip-path: polygon(calc(1.3 * var(--u)) 0, 100% 0, calc(100% - 1.3 * var(--u)) 100%, 0 100%); }
+      #faces { display: grid; grid-template-columns: repeat(6, calc(7.4 * var(--u))); gap: calc(0.55 * var(--u)) calc(0.1 * var(--u)); }
+      #roster #faces button { position: relative; width: calc(8.2 * var(--u)); height: calc(8.4 * var(--u)); padding: 0; overflow: hidden; background: var(--ink); clip-path: polygon(calc(1.3 * var(--u)) 0, 100% 0, calc(100% - 1.3 * var(--u)) 100%, 0 100%); }
+      #roster #faces button:last-child { grid-column: span 2; width: calc(15.6 * var(--u)); }
       #roster #faces button:focus { translate: none; background: var(--ball); }
       #faces .face { width: 100%; height: 100%; font-size: calc(6.5 * var(--u)); line-height: calc(8 * var(--u)); transform-origin: 50% 80%; transition: scale 0.12s; }
       #faces :focus .face { scale: 1.12; }

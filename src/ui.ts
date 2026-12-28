@@ -46,6 +46,7 @@ const SHOUTS: Partial<Record<Skill, [string, string, string]>> = {
   holy: ['Amen!', 'Ngon không?', 'Mời cả nhà!'],
   cave: ['Huynh đệ ơi', 'Vào đây chơi', 'Hay lắm!'],
   loot: ['@everyone vào ăn hôi!', 'Tới liền', 'Chừa phần với!'],
+  heart: ['Hự!', 'Tim nè!', 'Dính chưa?'],
 };
 const REVEAL = 0.95; // giây trong cảnh quay gacha, lúc thẻ lật ra; khớp với các con số ở #gacha trong index.html
 /** Con vừa quay ra làm gì, nhìn từ phía mình. */
@@ -79,6 +80,8 @@ function deed(g: Game, { by, foe, pull }: NonNullable<Game['act']>) {
       return `vung tiền đầy sân, ${them} giẫm lên là trượt`;
     case 'loot':
       return `gọi cả group vào ăn hôi, ${us} thắng pha này được ${LOOT} điểm`;
+    case 'heart':
+      return `gồng tay ra trái tim, ${them} mê mẩn, ngắm đâu bóng cũng bay về ${by ? nameOf(g, by) : 'bạn'}`;
   }
 }
 
@@ -103,7 +106,8 @@ function hint(g: Game, out: boolean, aimX: number) {
   }
   if (me.fx.blame) return 'Bạn đang suy sụp, chưa vung vợt được';
   if (g.state === 'rally' && g.armed[0] && skillOf(g, 0) === 'cave') return `Hang sẽ mở ở đầu pha tới và bắt ${nameOf(g, targetOf(g, 0, aimX))}${pair ? '. Rê chuột để chọn người' : ''}`;
-  if (g.state !== 'rally' || w.lastHit === 0) return '';
+  if (g.state !== 'rally') return '';
+  if (w.lastHit === 0) return me.fx.love ? `Bạn đang mê mẩn: ngắm đâu bóng cũng bay về ${nameOf(g, w.crush[0])}` : '';
   if (blind(w, 0)) return 'Sương che mất bóng, chờ bóng bay ra';
   if (w.taker === 2) return `Để ${nameOf(g, 2)} đỡ`;
   if (mustWait(w, 0)) return 'Chờ nảy';
@@ -520,8 +524,10 @@ export function bindButtons(on: Actions) {
     if (!step || document.activeElement instanceof HTMLInputElement) return;
     const buttons = [...(dialog ?? document).querySelectorAll('button')].filter((b) => b.checkVisibility() && !b.disabled);
     const now = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const row = e.code === 'ArrowDown' || e.code === 'ArrowUp' ? 5 : 1; // bảng chân dung mỗi hàng năm người
-    buttons.at(now < 0 ? 0 : (now + step * (buttons[now].closest('#faces') ? row : 1)) % buttons.length)?.focus();
+    const row = e.code === 'ArrowDown' || e.code === 'ArrowUp' ? 6 : 1; // bảng chân dung mỗi hàng sáu người
+    const to = now < 0 ? 0 : now + step * (buttons[now].closest('#faces') ? row : 1);
+    const last = buttons.indexOf($('faces').lastElementChild as HTMLButtonElement); // ô Ngẫu nhiên rộng gấp đôi, nằm dưới cả hai người cuối hàng trên
+    buttons.at((to === last + 1 && step * row === 6 ? last : to) % buttons.length)?.focus();
   });
 }
 

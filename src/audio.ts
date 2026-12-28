@@ -1,6 +1,6 @@
 import type { Skill } from './constants.ts';
 import { clamp, type GameEvent } from './physics.ts';
-import { applause, blessing, campus, cavern, chime, courtBounce, crow, echo, footstep, gacha, mist, netBrush, omen, paddleHit, payout, pings, rant, RATE, voices, type Tier } from './synth.ts';
+import { applause, blessing, campus, cavern, chime, courtBounce, crow, echo, footstep, gacha, mist, netBrush, omen, paddleHit, payout, pings, rant, RATE, swoon, voices, type Tier } from './synth.ts';
 
 /** Lực đánh chọn mức tiếng: dink nhẹ, đánh mạnh to và có tiếng nổ. */
 const tierOf = (speed: number): Tier => (speed >= 16 ? 3 : speed >= 11.5 ? 2 : speed >= 7.5 ? 1 : 0);
@@ -53,7 +53,7 @@ export function createAudio() {
       clap: [],
     };
     // Các mẫu dài dựng dần ở nền để lần nhấn đầu không bị khựng.
-    const cries: Record<string, typeof omen> = { puzzle: omen, rooster: crow, cave: cavern, fog: mist, blame: rant, cash: payout, holy: blessing, loot: pings };
+    const cries: Record<string, typeof omen> = { puzzle: omen, rooster: crow, cave: cavern, fog: mist, blame: rant, cash: payout, holy: blessing, loot: pings, heart: swoon };
     for (const star of [3, 4, 5]) cries[`gacha${star}`] = (r) => gacha(r, star);
     const slow = [
       ...Object.entries(cries).map(([skill, make]) => () => (bank.skill[skill] = takes(1, () => make(r))).length),

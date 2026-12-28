@@ -4,6 +4,7 @@ import nuocThanh from './assets/skill/nuoc-thanh.svg?inline';
 import suySup from './assets/skill/suy-sup.svg?inline';
 import thitCho from './assets/skill/thit-cho.svg?inline';
 import anHoi from './assets/skill/an-hoi.svg?inline';
+import traiTim from './assets/skill/trai-tim.svg?inline';
 import type { Mark } from './constants.ts';
 import { PET_ART } from './pets.ts';
 
@@ -20,6 +21,7 @@ export const MARKS: Record<Mark, { art?: string; glow?: Rgb }> = {
   fox: { art: PET_ART[3], glow: GOLD },
   loot: { art: anHoi },
   blame: { art: suySup },
+  love: { art: traiTim, glow: [1.5, 0.3, 0.7] },
   cave: { glow: VIOLET },
   snail: { art: PET_ART[2], glow: VIOLET },
   owl: { art: PET_ART[4], glow: VIOLET },

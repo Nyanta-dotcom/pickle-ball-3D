@@ -11,6 +11,7 @@ const RADIUS = 70; // mét, vòm hang khi đã mở hết
 const FLOOR = 26; // mét, ảnh nền hang rộng chừng này
 const WAVES = 4; // vòng sóng của tiếng chửi
 const NOTES = 90; // tờ tiền rải trên mỗi nửa sân
+const HEARTS = 18; // trái tim bay từ bắp tay của Phát sang bên kia, rồi bay theo bóng
 const SLOTS = 3; // hình bay quanh mỗi người
 export const OPEN_AT = 1.15; // giây trong cảnh ra chiêu, lúc hang bắt đầu nở ra
 const NIGHT_MIST = new THREE.Color(0.42, 0.36, 0.6);
@@ -310,6 +311,10 @@ export function createMagic(scene: THREE.Scene) {
   const icon = (name: Mark, order = 5) => put(new THREE.Sprite(new THREE.SpriteMaterial({ map: looks[name], transparent: true, depthWrite: false })), order);
   const icons = Array.from({ length: 4 * SLOTS }, () => icon('loot'));
   const thrown = [icon('holy', 6), icon('meat', 6)];
+  const flexed = icon('love', 6); // trái tim nằm giữa cẳng tay và bắp tay đang gồng
+  const hearts = Array.from({ length: HEARTS }, () => ({ s: icon('love', 6), age: 1, from: new THREE.Vector3(), to: new THREE.Vector3(), high: 0, size: 1 })); // age: 0-1
+  let sent = 0;
+  let wait = 0; // giây tới lúc thả trái tim kế tiếp
   const spirit = icon('rooster', 3); // hồn gà chọi hiện sau lưng Phú
 
   // --- Tiền: vung từ tay người ra chiêu, bay qua lưới rồi nằm rải trên sân bên kia ---
@@ -428,6 +433,42 @@ export function createMagic(scene: THREE.Scene) {
         spirit.position.set(star!.x - 0.15, 0.5 + rise * 1.05, star!.z - 1.1);
         spirit.scale.setScalar(1.3 + rise * 0.95 + Math.sin(time * 9) * 0.05);
         spirit.material.opacity = rise * 0.9;
+      }
+
+      // Trái tim cơ bắp: tim đập giữa cẳng tay và bắp tay, rồi từng trái bay sang bên kia. Ai đang mê mẩn đánh bóng thì tim bay theo bóng.
+      const crook = star && { x: star.x + 0.29, y: 1.6, z: star.z + 0.2 };
+      flexed.visible = skill === 'heart' && g.timer > 0.3 && g.timer < SKILLS.heart.close;
+      if (flexed.visible) {
+        flexed.position.set(crook!.x, crook!.y, crook!.z);
+        flexed.scale.setScalar(ease(clamp((g.timer - 0.3) / 0.2, 0, 1)) * (0.24 + Math.max(0, Math.sin(g.timer * 15)) * 0.06));
+      }
+      const chased = playing && !act && w.live && w.hits > 1 && !!w.players[w.hitter].fx.love;
+      const flying = skill === 'heart' && g.timer > 0.5 && g.timer < SKILLS.heart.scene - 0.3;
+      wait = Math.max(0, wait - dt);
+      if ((flying || chased) && !wait) {
+        wait = 0.07;
+        const h = hearts[sent++ % HEARTS];
+        h.age = 0;
+        if (flying) {
+          const foes = at.filter((_, i) => teamOf(i) !== teamOf(act!.by));
+          const { x, z } = foes[sent % foes.length];
+          h.from.copy(crook!);
+          h.to.set(x + (at01(sent, 0.618) - 0.5) * 1.2, 1.5, z);
+          [h.high, h.size] = [0.5 + at01(sent, 0.377) * 1.2, 0.4 + at01(sent, 0.7548) * 0.35];
+        } else {
+          h.from.copy(w.ball.pos);
+          h.to.set(h.from.x + (at01(sent, 0.618) - 0.5) * 0.5, h.from.y + 0.5, h.from.z);
+          [h.high, h.size] = [0, 0.32];
+        }
+      }
+      for (const h of hearts) {
+        h.s.visible = playing && h.age < 1;
+        if (!h.s.visible) continue;
+        h.s.position.lerpVectors(h.from, h.to, h.age);
+        h.s.position.y += Math.sin(h.age * Math.PI) * h.high;
+        h.s.scale.setScalar(h.size * clamp(h.age * 6, 0, 1));
+        h.s.material.opacity = clamp((1 - h.age) * 3, 0, 1);
+        h.age += dt / (h.high ? 0.95 : 0.6);
       }
 
       // Nước thánh và đĩa thịt: nằm trên hai tay, rồi nước bay về sân mình, đĩa bay sang sân bên kia.
