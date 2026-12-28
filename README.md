@@ -307,8 +307,8 @@ Nút **Cài đặt** có ở trang chủ và lúc tạm dừng.
 Cần [Node.js](https://nodejs.org) bản 24, hoặc bản 22 từ 22.12 trở lên.
 
 ```bash
-git clone https://github.com/Nyanta-dotcom/Dung-pickle-ball.git
-cd Dung-pickle-ball
+git clone https://github.com/Nyanta-dotcom/pickle-ball-3D.git
+cd pickle-ball-3D
 npm install
 npm run dev
 ```
